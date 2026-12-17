@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="description" content="Spark — a swipe-based dating app experience. Find your person." />
+<meta name="theme-color" content="#0b0710" />
+<title>Spark — Find your person</title>
+
+<!-- Inline SVG favicon (no extra file needed) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff4d8d' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E">
+
+<!-- Google Fonts (degrades gracefully to system fonts if offline) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+  /* ============================================================
+     DESIGN TOKENS
+     ============================================================ */
+  :root {
+    --bg:        #0b0710;
+    --surface:   #171020;
+    --card-bg:   #221729;
+    --text:      #f6effa;
+    --muted:     #a08ba8;
+    --pink:      #ff4d8d;
+    --purple:    #8b5cf6;
+    --orange:    #ff8a4c;
+    --green:     #3ddc97;
+    --red:       #ff5c7a;
+    --blue:      #4cc9ff;
+    --radius-lg: 26px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+  }
+
+  /* ============================================================
+     RESET / BASE
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* Ambient glow background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(700px 520px at 12% -8%,  rgba(255, 77, 141, .22), transparent 62%),
+      radial-gradient(620px 520px at 92% 8%,   rgba(139, 92, 246, .20), transparent 62%),
+      radial-gradient(760px 620px at 50% 112%, rgba(255, 138, 76, .14), transparent 62%);
+  }
+
+  button { font-family: inherit; }
+  ::selection { background: rgba(255, 77, 141, .35); }
+
+  /* ============================================================
+     APP LAYOUT
+     ============================================================ */
+  .app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas:
+      "header header"
+      "main   aside";
+    gap: 20px 34px;
+    max-width: 1080px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .brand { display: flex; align-items: center; gap: 11px; }
+
+  .logo {
+    width: 40px; height: 40px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--pink), var(--orange));
+    box-shadow: 0 10px 26px -10px rgba(255, 77, 141, .95);
+  }
+
+  .brand-name {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -.4px;
+    background: linear-gradient(90deg, #fff, #ffc4dc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .top-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .09);
+    background: rgba(255, 255, 255, .04);
+    backdrop-filter: blur(8px);
+    white-space: nowrap;
+  }
+  .pill b { color: var(--text); font-weight: 700; }
+
+  /* ---------- Main stage ---------- */
+  main {
+    grid-area: main;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+  }
+
+  .stage {
+    position: relative;
+    width: min(390px, 88vw);
+    height: min(560px, 66vh);
+  }
+
+  .deck { position: absolute; inset: 0; }
+
+  /* ---------- Profile card ---------- */
+  .card {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--card-bg);
+    border: 1px solid rgba(255, 255, 255, .07);
+    box-shadow:
+      0 30px 70px -28px rgba(0, 0, 0, .95),
+      0 0 0 1px rgba(255, 255, 255, .03) inset;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    will-change: transform;
+    transition:
+      transform .38s cubic-bezier(.2, .7, .3, 1),
+      opacity   .34s ease;
+  }
+
+  .card.dragging {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  /* Photo layer */
+  .photo {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* Bottom scrim so text stays readable */
+  .photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top,
+        rgba(9, 5, 14, .96) 0%,
+        rgba(9, 5, 14, .72) 26%,
+        rgba(9, 5, 14, .12) 58%,
+        transparent 78%);
+  }
+
+  /* Info block */
+  .info {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 2;
+    padding: 20px 20px 22px;
+  }
+
+  .name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    margin-bottom: 7px;
+  }
+
+  .name-row h2 {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+    line-height: 1.1;
+  }
+
+  .name-row .age {
+    font-size: 21px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, .72);
+  }
+
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .meta .dot { opacity: .5; }
+  .meta .verified { color: var(--blue); font-weight: 600; }
+
+  .bio {
+    margin: 0 0 13px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgba(246, 239, 250, .82);
+  }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 7px; }
+
+  .tag {
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: .2px;
+    border-radius: 999px;
+    color: #ffd8e6;
+    background: rgba(255, 77, 141, .16);
+    border: 1px solid rgba(255, 77, 141, .30);
+    backdrop-filter: blur(4px);
+  }
+
+  /* Swipe stamps */
+  .stamp {
+    position: absolute;
+    z-index: 4;
+    top: 26px;
+    padding: 7px 15px;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 2.4px;
+    border: 4px solid currentColor;
+    border-radius: var(--radius-sm);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .16s ease;
+    backdrop-filter: blur(3px);
+    text-transform: uppercase;
+  }
+
+  .stamp.like  { left: 20px;  color: var(--green); background: rgba(61, 220, 151, .13); transform: rotate(-14deg); }
+  .stamp.nope  { right: 20px; color: var(--red);   background: rgba(255, 92, 122, .13); transform: rotate(14deg); }
+  .stamp.super { top: 30px; left: 50%; color: var(--blue); background: rgba(76, 201, 255, .13); transform: translateX(-50%) rotate(-4deg); font-size: 18px; }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+    border-radius: var(--radius-lg);
+    border: 1px dashed rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .02);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .32s ease, visibility .32s ease;
+  }
+  .empty.show { opacity: 1; visibility: visible; }
+  .empty-icon { font-size: 42px; line-height: 1; }
+
+  .empty h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.3px;
+  }
+
+  .empty p {
+    margin: 0 0 8px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 250px;
+  }
+
+  /* ---------- Action buttons ---------- */
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+  }
+
+  .action {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: rgba(255, 255, 255, .055);
+    color: #fff;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition:
+      transform .18s ease,
+      background .18s ease,
+      border-color .18s ease,
+      box-shadow .25s ease;
+  }
+
+  .action svg { width: 25px; height: 25px; }
+  .action:hover:not(:disabled) { transform: translateY(-3px) scale(1.07); }
+  .action:active:not(:disabled) { transform: scale(.93); }
+  .action:disabled { opacity: .35; cursor: not-allowed; }
+
+  .action.nope { color: var(--red); }
+  .action.nope:hover:not(:disabled) {
+    background: rgba(255, 92, 122, .17);
+    border-color: rgba(255, 92, 122, .55);
+    box-shadow: 0 12px 32px -12px rgba(255, 92, 122, .95);
+  }
+
+  .action.like { color: var(--green); }
+  .action.like:hover:not(:disabled) {
+    background: rgba(61, 220, 151, .17);
+    border-color: rgba(61, 220, 151, .55);
+    box-shadow: 0 12px 32px -12px rgba(61, 220, 151, .95);
+  }
+
+  .action.super { width: 66px; height: 66px; color: var(--blue); }
+  .action.super:hover:not(:disabled) {
+    background: rgba(76, 201, 255, .17);
+    border-color: rgba(76, 201, 255, .55);
+    box-shadow: 0 12px 32px -12px rgba(76, 201, 255, .95);
+  }
+
+  /* ---------- Sidebar (matches) ---------- */
+  aside {
+    grid-area: aside;
+    position: sticky;
+    top: 24px;
+    align-self: start;
+  }
+
+  .panel {
+    padding: 18px;
+    border-radius: 22px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(255, 255, 255, .035);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 24px 60px -30px rgba(0, 0, 0, .9);
+  }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .panel-head h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .9px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    color: #ffd8e6;
+    background: rgba(255, 77, 141, .18);
+  }
+
+  .match-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .match-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 9px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background .18s ease, transform .18s ease;
+  }
+  .match-item:hover {
+    background: rgba(255, 255, 255, .06);
+    transform: translateX(3px);
+  }
+
+  .avatar {
+    position: relative;
+    flex: 0 0 auto;
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, .12);
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  .avatar::after {
+    content: '';
+    position: absolute;
+    right: 0; bottom: 1px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 2px solid #171020;
+  }
+
+  .m-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .m-info strong {
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .m-info small {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .no-matches {
+    padding: 18px 4px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* ============================================================
+     MATCH MODAL
+     ============================================================ */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(8, 4, 12, .74);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s ease, visibility .3s ease;
+  }
+  .modal.show { opacity: 1; visibility: visible; }
+
+  .modal-card {
+    width: min(400px, 100%);
+    padding: 34px 26px 26px;
+    text-align: center;
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 255, 255, .10);
+    background: linear-gradient(160deg, #271a32, #150e1c);
+    box-shadow: 0 40px 90px -28px rgba(0, 0, 0, .95);
+    transform: translateY(16px) scale(.95);
+    transition: transform .38s cubic-bezier(.2, .9, .3, 1.35);
+  }
+  .modal.show .modal-card { transform: none; }
+
+  .match-avatars {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 22px;
+  }
+
+  .match-avatars .av {
+    width: 96px; height: 96px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    font-size: 21px;
+    font-weight: 800;
+    color: #fff;
+    border: 4px solid #1b1223;
+    background: #2a1d33;
+    box-shadow: 0 14px 34px -14px rgba(0, 0, 0, .95);
+  }
+  .match-avatars .av img { width: 100%; height: 100%; object-fit: cover; }
+
+  .match-avatars .av.you {
+    background: linear-gradient(135deg, var(--purple), var(--pink));
+    transform: rotate(-7deg);
+  }
+  .match-avatars .av.them {
+    margin-left: -20px;
+    transform: rotate(7deg);
+  }
+
+  .modal-card h2 {
+    margin: 0 0 8px;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -.7px;
+    background: linear-gradient(90deg, #fff, #ffb3d1);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .modal-card p {
+    margin: 0 0 24px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .modal-card p b { color: var(--text); font-weight: 600; }
+
+  .modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .btn-primary {
+    padding: 13px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    box-shadow: 0 14px 34px -14px rgba(255, 77, 141, .95);
+    transition: transform .18s ease, box-shadow .25s ease, filter .18s ease;
+  }
+  .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+  .btn-primary:active { transform: scale(.97); }
+
+  .btn-ghost {
+    padding: 12px 20px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, .10);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+  }
+  .btn-ghost:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, .06);
+    border-color: rgba(255, 255, 255, .2);
+  }
+
+  /* ============================================================
+     RESPONSIVE
+     ============================================================ */
+  @media (max-width: 880px) {
+    .app {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "header"
+        "main"
+        "aside";
+      gap: 26px;
+      padding: 18px 16px 34px;
+    }
+    aside { position: static; }
+    .stage {
+      width: min(400px, 90vw);
+      height: min(540px, 60vh);
+    }
+  }
+
+  @media (max-width: 420px) {
+    .brand-name { font-size: 18px; }
+    .pill { font-size: 11.5px; padding: 6px 10px; }
+    .action { width: 54px; height: 54px; }
+    .action.super { width: 60px; height: 60px; }
+    .action svg { width: 22px; height: 22px; }
+    .name-row h2 { font-size: 22px; }
+    .name-row .age { font-size: 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      transition-duration: .001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">♥</div>
+      <div class="brand-name">Spark</div>
+    </div>
+    <div class="top-actions">
+      <span class="pill">🔥 <b>12</b> likes</span>
+      <span class="pill">💬 <b>3</b> chats</span>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN DECK ===================== -->
+  <main>
+    <div class="stage">
+      <div class="deck" id="deck" aria-live="polite"></div>
+
+      <div class="empty" id="empty">
+        <div class="empty-icon">💫</div>
+        <h3>No more profiles</h3>
+        <p>You've seen everyone nearby. Check back later for fresh faces.</p>
+        <button class="btn-primary" id="refresh">Refresh deck</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="action nope" id="btnNope" aria-label="Pass">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+        </svg>
+      </button>
+
+      <button class="action super" id="btnSuper" aria-label="Super like">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l2.94 6.6 7.06.63-5.35 4.7 1.6 7.07L12 17.24 5.75 21l1.6-7.07L2 9.23l7.06-.63z"/>
+        </svg>
+      </button>
+
+      <button class="action like" id="btnLike" aria-label="Like">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </button>
+    </div>
+  </main>
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside>
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Your matches</h3>
+        <span class="count" id="matchCount">0</span>
+      </div>
+      <ul class="match-list" id="matchList"></ul>
+      <div class="no-matches" id="noMatches">
+        No matches yet — start swiping to find your spark ✨
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ===================== MATCH MODAL ===================== -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div class="match-avatars">
+      <div class="av you">You</div>
+      <div class="av them" id="modalAvatar"></div>
+    </div>
+    <h2 id="modalTitle">It's a match!</h2>
+    <p>You and <b id="modalName">—</b> liked each other.<br>Don't keep them waiting.</p>
+    <div class="modal-actions">
+      <button class="btn-primary" id="sendMsg">Send a message</button>
+      <button class="btn-ghost" id="keepSwiping">Keep swiping</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     DATA
+     ============================================================ */
+  const PROFILES = [
+    {
+      id: 1, name: 'Aria', age: 26, dist: '3 km',
+      bio: 'Designer by day, vinyl hunter by night. Ask me about my record collection 🎧',
+      tags: ['Design', 'Vinyl', 'Coffee'],
+      img: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=700&q=80',
+      grad: 'linear-gradient(135deg,#ff6a88,#ff99ac)'
+    },
+    {
+      id: 2, name: 'Leo', age: 29, dist: '7 km',
+      bio: 'Trail runner, amateur pasta chef, and terrible at karaoke. Will prove it.',
+      tags: ['Running', 'Cooking', 'Dogs'],
+      img: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=700&q=80',
+      grad: 'linear-gradient(135deg,#4facfe,#00f2fe)'
+    },
+    {
+      id: 3, name: 'Maya', age: 24, dist: '2 km',
+      bio: 'Illustrator chasing golden hour. Looking for someone to split desserts with 🍰',
+      tags: ['Art', 'Sunset', 'Travel'],
+      img: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=80',
+      grad: 'linear-gradient(135deg,#f093fb,#f5576c)'
+    },
+    {
+      id: 4, name: 'Noah', age: 31, dist: '11 km',
+      bio: 'Software engineer who actually touches grass. Weekend climber, weekday bookworm.',
+      tags: ['Climbing', 'Books', 'Synth'],
+      img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=700&q=80',
+      grad: 'linear-gradient(135deg,#30cfd0,#330867)'
+    },
+    {
+      id: 5, name: 'Sofia', age: 27, dist: '5 km',
+      bio: 'Food photographer. I will photograph your brunch before you can touch it.',
+      tags: ['Photography', 'Brunch', 'Yoga'],
+      img: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=700&q=80',
+      grad: 'linear-gradient(135deg,#ffecd2,#fcb69f)'
+    },
+    {
+      id: 6, name: 'Ethan', age: 28, dist: '9 km',
+      bio: 'Musician with a day job. I make playlists for people I like — consider yourself warned.',
+      tags: ['Guitar', 'Indie', 'Cycling'],
+      img: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=700&q=80',
+      grad: 'linear-gradient(135deg,#a18cd1,#fbc2eb)'
+    },
+    {
+      id: 7, name: 'Zara', age: 25, dist: '4 km',
+      bio: 'Architecture student, plant parent to nine (9) survivors. Ask me about Brutalism.',
+      tags: ['Architecture', 'Plants', 'Film'],
+      img: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=700&q=80',
+      grad: 'linear-gradient(135deg,#84fab0,#8fd3f4)'
+    },
+    {
+      id: 8, name: 'Kai', age: 30, dist: '6 km',
+      bio: 'Ocean person. Surf at dawn, ramen at dusk. Looking for a co-pilot for the in-between.',
+      tags: ['Surfing', 'Ramen', 'Roadtrips'],
+      img: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=80',
+      grad: 'linear-gradient(135deg,#f6d365,#fda085)'
+    }
+  ];
+
+  /* ============================================================
+     DOM REFS
+     ============================================================ */
+  const deckEl     = document.getElementById('deck');
+  const emptyEl    = document.getElementById('empty');
+  const matchList  = document.getElementById('matchList');
+  const matchCount = document.getElementById('matchCount');
+  const noMatches  = document.getElementById('noMatches');
+  const modal      = document.getElementById('modal');
+  const modalName  = document.getElementById('modalName');
+  const modalAv    = document.getElementById('modalAvatar');
+  const refreshBtn = document.getElementById('refresh');
+
+  /* ============================================================
+     STATE
+     ============================================================ */
+  const state = { locked: false, matches: [] };
+  const drag  = { card: null, startX: 0, startY: 0, dx: 0, dy: 0 };
+
+  /* ============================================================
+     HELPERS
+     ============================================================ */
+  const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+  const profileById = (id) => PROFILES.find(p => p.id === Number(id));
+
+  /* ============================================================
+     CARD CREATION
+     ============================================================ */
+  function makeCard(profile) {
+    const el = document.createElement('article');
+    el.className = 'card';
+    el.dataset.id = profile.id;
+
+    el.innerHTML = `
+      <div class="photo" style="background:${profile.grad}">
+        <img src="${profile.img}" alt="${profile.name}" draggable="false">
+      </div>
+
+      <div class="stamp like">Like</div>
+      <div class="stamp nope">Nope</div>
+      <div class="stamp super">Super</div>
+
+      <div class="info">
+        <div class="name-row">
+          <h2>${profile.name}</h2>
+          <span class="age">${profile.age}</span>
+        </div>
+        <p class="meta">
+          <span>📍 ${profile.dist} away</span>
+          <span class="dot">•</span>
+          <span class="verified">✓ Verified</span>
+        </p>
+        <p class="bio">${profile.bio}</p>
+        <div class="tags">
+          ${profile.tags.map(t => `<span class="tag">${t}</span>`).join('')}
+        </div>
+      </div>
+    `;
+
+    const img = el.querySelector('img');
+    img.addEventListener('error', () => img.remove(), { once: true });
+
+    return el;
+  }
+
+  /* ============================================================
+     DECK
+     ============================================================ */
+  function buildDeck() {
+    deckEl.innerHTML = '';
+    PROFILES.forEach(p => deckEl.appendChild(makeCard(p)));
+    updateStack();
+    emptyEl.classList.remove('show');
+  }
+
+  function updateStack() {
+    const cards = Array.from(deckEl.children);
+
+    cards.forEach((card, i) => {
+      const depth = Math.min(i, 3);
+      card.style.zIndex  = String(cards.length - i);
+      card.style.opacity = i > 2 ? '0' : '1';
+
+      if (i === 0) {
+        card.style.transform = '';
+        card.classList.add('is-top');
+      } else {
+        card.style.transform = `translateY(${depth * 14}px) scale(${1 - depth * 0.045})`;
+        card.classList.remove('is-top');
+      }
+    });
+  }
+
+  const topCard = () => deckEl.firstElementChild;
+
+  /* ============================================================
+     STAMPS
+     ============================================================ */
+  function updateStamps(card, dx, dy) {
+    const likeEl  = card.querySelector('.stamp.like');
+    const nopeEl  = card.querySelector('.stamp.nope');
+    const superEl = card.querySelector('.stamp.super');
+
+    const horizontal = Math.abs(dx);
+    const isSuperish = dy < -80 && horizontal < 110;
+
+    superEl.style.opacity = isSuperish ? clamp(-dy / 110, 0, 1) : '0';
+    likeEl.style.opacity  = isSuperish ? '0' : clamp(dx / 90, 0, 1);
+    nopeEl.style.opacity  = isSuperish ? '0' : clamp(-dx / 90, 0, 1);
+  }
+
+  function resetStamps(card) {
+    card.querySelectorAll('.stamp').forEach(s => { s.style.opacity = '0'; });
+  }
+
+  /* ============================================================
+     DRAG HANDLING
+     ============================================================ */
+  function onPointerDown(e) {
+    if (state.locked) return;
+    const card = e.target.closest('.card');
+    if (!card || card !== topCard()) return;
+
+    drag.card = card;
+    drag.startX = e.clientX;
+    drag.startY = e.clientY;
+    drag.dx = 0;
+    drag.dy = 0;
+
+    card.classList.add('dragging');
+    try { card.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  }
+
+  function onPointerMove(e) {
+    if (!drag.card) return;
+    drag.dx = e.clientX - drag.startX;
+    drag.dy = e.clientY - drag.startY;
+
+    const rotation = drag.dx / 16;
+    drag.card.style.transform = `translate(${drag.dx}px, ${drag.dy}px) rotate(${rotation}deg)`;
+    updateStamps(drag.card, drag.dx, drag.dy);
+  }
+
+  function onPointerUp() {
+    const card = drag.card;
+    if (!card) return;
+    drag.card = null;
+    card.classList.remove('dragging');
+
+    const { dx, dy } = drag;
+    drag.dx = 0; drag.dy = 0;
+
+    const isSuper = dy < -110 && Math.abs(dx) < 110;
+    const isHorizontal = Math.abs(dx) > 100;
+
+    if (isSuper) flyOut(card, 'up', dx, dy);
+    else if (isHorizontal) flyOut(card, dx > 0 ? 'right' : 'left', dx, dy);
+    else snapBack(card);
+  }
+
+  function snapBack(card) {
+    card.style.transition = 'transform .42s cubic-bezier(.2, .9, .3, 1.25)';
+    card.style.transform = '';
+    resetStamps(card);
+    window.setTimeout(() => { card.style.transition = ''; }, 430);
+  }
+
+  /* ============================================================
+     SWIPE OUT
+     ============================================================ */
+  function flyOut(card, direction, dx = 0, dy = 0) {
+    if (state.locked) return;
+    state.locked = true;
+    setButtonsDisabled(true);
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    let transform;
+    if (direction === 'right')      transform = `translate(${w}px, ${dy}px) rotate(26deg)`;
+    else if (direction === 'left')  transform = `translate(${-w}px, ${dy}px) rotate(-26deg)`;
+    else                            transform = `translate(${dx}px, ${-h}px) rotate(${dx / 22}deg)`;
+
+    card.style.transition = 'transform .5s cubic-bezier(.3, .8, .4, 1), opacity .5s ease';
+    card.style.transform = transform;
+    card.style.opacity = '0';
+
+    const id = Number(card.dataset.id);
+
+    window.setTimeout(() => {
+      card.remove();
+      updateStack();
+      state.locked = false;
+      setButtonsDisabled(false);
+
+      if (direction === 'right' || direction === 'up') {
+        maybeMatch(id, direction === 'up');
+      }
+
+      if (!deckEl.children.length) showEmpty();
+    }, 490);
+  }
+
+  function swipeTop(direction) {
+    const card = topCard();
+    if (!card || state.locked) return;
+    flyOut(card, direction, 0, 0);
+  }
+
+  function setButtonsDisabled(disabled) {
+    ['btnNope', 'btnLike', 'btnSuper'].forEach(id => {
+      document.getElementById(id).disabled = disabled;
+    });
+  }
+
+  /* ============================================================
+     MATCHES
+     ============================================================ */
+  function maybeMatch(id, isSuper) {
+    const profile = profileById(id);
+    if (!profile) return;
+
+    const chance = isSuper ? 1 : 0.6;
+    if (Math.random() < chance) {
+      addMatch(profile);
+      showMatchModal(profile);
+    }
+  }
+
+  function addMatch(profile) {
+    if (state.matches.some(m => m.id === profile.id)) return;
+    state.matches.unshift(profile);
+    renderMatches();
+  }
+
+  function renderMatches() {
+    matchCount.textContent = String(state.matches.length);
+
+    if (!state.matches.length) {
+      matchList.innerHTML = '';
+      noMatches.style.display = 'block';
+      return;
+    }
+
+    noMatches.style.display = 'none';
+
+    matchList.innerHTML = state.matches.map(m => `
+      <li class="match-item" data-id="${m.id}">
+        <span class="avatar" style="background:${m.grad}">
+          <img src="${m.img}" alt="${m.name}">
+        </span>
+        <span class="m-info">
+          <strong>${m.name}, ${m.age}</strong>
+          <small>Liked you back</small>
+        </span>
+      </li>
+    `).join('');
+
+    matchList.querySelectorAll('img').forEach(img => {
+      img.addEventListener('error', () => img.remove(), { once: true });
+    });
+  }
+
+  /* ============================================================
+     MODAL
+     ============================================================ */
+  function showMatchModal(profile) {
+    modalName.textContent = profile.name;
+    modalAv.style.background = profile.grad;
+    modalAv.innerHTML = `<img src="${profile.img}" alt="${profile.name}">`;
+
+    const img = modalAv.querySelector('img');
+    if (img) img.addEventListener('error', () => img.remove(), { once: true });
+
+    modal.classList.add('show');
+  }
+
+  const hideModal = () => modal.classList.remove('show');
+
+  /* ============================================================
+     EMPTY STATE
+     ============================================================ */
+  const showEmpty = () => emptyEl.classList.add('show');
+
+  /* ============================================================
+     EVENTS
+     ============================================================ */
+  deckEl.addEventListener('pointerdown', onPointerDown);
+  deckEl.addEventListener('pointermove', onPointerMove);
+  deckEl.addEventListener('pointerup', onPointerUp);
+  deckEl.addEventListener('pointercancel', onPointerUp);
+
+  document.getElementById('btnNope').addEventListener('click', () => swipeTop('left'));
+  document.getElementById('btnLike').addEventListener('click', () => swipeTop('right'));
+  document.getElementById('btnSuper').addEventListener('click', () => swipeTop('up'));
+
+  refreshBtn.addEventListener('click', buildDeck);
+
+  document.getElementById('sendMsg').addEventListener('click', hideModal);
+  document.getElementById('keepSwiping').addEventListener('click', hideModal);
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal) hideModal();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (modal.classList.contains('show')) {
+      if (e.key === 'Escape') hideModal();
+      return;
+    }
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); swipeTop('left'); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); swipeTop('right'); }
+    if (e.key === 'ArrowUp')    { e.preventDefault(); swipeTop('up'); }
+  });
+
+  /* ============================================================
+     INIT
+     ============================================================ */
+  buildDeck();
+  renderMatches();
+})();
+</script>
+</body>
+</html>
